@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Ongkos Kirim</title>
+<style>
+  :root {
+    --ink: #1b1f23;
+    --paper: #fbf7f0;
+    --line: #d8cfc0;
+    --accent: #2f6f4e;
+    --accent-dark: #234f38;
+    --muted: #8a8071;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 26px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 20px 0;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  input[type="number"] {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.15s;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  input[type="number"]:focus { border-color: var(--accent); }
+  button {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover { background: var(--accent-dark); }
+  .result {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 10px;
+    background: #f2ede1;
+    border: 1px dashed var(--line);
+    display: none;
+  }
+  .result.show { display: block; }
+  .result .label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .result .value {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent-dark);
+  }
+  .result .tier {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .rules {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .rules div { margin-bottom: 4px; display: flex; justify-content: space-between; }
+  #rulesPremium { margin-top: 14px; }
+  .error {
+    color: #b3401e;
+    font-size: 13px;
+    margin-top: 8px;
+    display: none;
+  }
+  .error.show { display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="eyebrow">Ongkos Kirim</div>
+  <h1>Kalkulator Ongkos Kirim</h1>
+
+  <label for="nilai">Nilai pemesanan (Rp)</label>
+  <div class="input-row">
+    <input type="number" id="nilai" min="0" step="1000" placeholder="Contoh: 175000">
+  </div>
+
+  <label for="jarak">Jarak pengiriman (km)</label>
+  <div class="input-row">
+    <input type="number" id="jarak" min="0" step="0.1" placeholder="Contoh: 3.5">
+  </div>
+  <button onclick="hitung()">Hitung Ongkir</button>
+  <div class="error" id="error">Masukkan nilai pemesanan dan jarak yang valid (angka ≥ 0).</div>
+
+  <div class="result" id="result">
+    <div class="label">Total Ongkos Kirim</div>
+    <div class="value" id="hasil">Rp0</div>
+    <div class="tier" id="tier"></div>
+  </div>
+
+  <div class="rules" id="rulesNormal">
+    <div style="font-weight:700; color:var(--ink); margin-bottom:6px;">Pesanan di bawah Rp150.000</div>
+    <div><span>0 – 2 km</span><span>Rp10.000</span></div>
+    <div><span>3 – 4 km</span><span>Rp20.000</span></div>
+    <div><span>5 km</span><span>Rp25.000</span></div>
+    <div><span>&gt; 5 km</span><span>Rp5.000 / km</span></div>
+  </div>
+
+  <div class="rules" id="rulesPremium">
+    <div style="font-weight:700; color:var(--ink); margin-bottom:6px;">Pesanan Rp150.000 ke atas</div>
+    <div><span>0 – 5 km</span><span>Gratis</span></div>
+    <div><span>5 km</span><span>Rp10.000</span></div>
+    <div><span>&gt; 5 km</span><span>+ Rp5.000 / km selanjutnya</span></div>
+  </div>
+</div>
+
+<script>
+function formatRupiah(angka) {
+  return 'Rp' + angka.toLocaleString('id-ID');
+}
+
+function hitung() {
+  const nilaiInput = document.getElementById('nilai');
+  const jarakInput = document.getElementById('jarak');
+  const errorEl = document.getElementById('error');
+  const resultEl = document.getElementById('result');
+  const hasilEl = document.getElementById('hasil');
+  const tierEl = document.getElementById('tier');
+  const rulesNormal = document.getElementById('rulesNormal');
+  const rulesPremium = document.getElementById('rulesPremium');
+
+  const nilai = parseFloat(nilaiInput.value);
+  const jarak = parseFloat(jarakInput.value);
+
+  if (isNaN(nilai) || nilai < 0 || isNaN(jarak) || jarak < 0) {
+    errorEl.classList.add('show');
+    resultEl.classList.remove('show');
+    return;
+  }
+  errorEl.classList.remove('show');
+
+  const premium = nilai >= 150000;
+  let biaya, keterangan;
+
+  if (premium) {
+    if (jarak <= 5) {
+      biaya = 0;
+      keterangan = 'Gratis ongkir untuk jarak 0–5 km (pesanan ≥ Rp150.000)';
+    } else {
+      biaya = 10000 + (jarak - 5) * 5000;
+      keterangan = 'Rp10.000 + ' + (jarak - 5).toString() + ' km × Rp5.000/km (pesanan ≥ Rp150.000)';
+    }
+    rulesPremium.style.opacity = '1';
+    rulesNormal.style.opacity = '0.35';
+  } else {
+    if (jarak <= 2) {
+      biaya = 10000;
+      keterangan = 'Tarif tetap untuk jarak 0–2 km';
+    } else if (jarak <= 4) {
+      biaya = 20000;
+      keterangan = 'Tarif tetap untuk jarak 3–4 km';
+    } else if (jarak === 5) {
+      biaya = 25000;
+      keterangan = 'Tarif tetap untuk jarak 5 km';
+    } else {
+      biaya = jarak * 5000;
+      keterangan = jarak.toString() + ' km × Rp5.000/km';
+    }
+    rulesNormal.style.opacity = '1';
+    rulesPremium.style.opacity = '0.35';
+  }
+
+  hasilEl.textContent = formatRupiah(biaya);
+  tierEl.textContent = keterangan;
+  resultEl.classList.add('show');
+}
+
+document.getElementById('jarak').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') hitung();
+});
+document.getElementById('nilai').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') hitung();
+});
+</script>
+</body>
+</html>
